@@ -4,32 +4,31 @@
 
 Branch: `fix/stockfish-live-eval-auto-analysis`
 
-- Added `assets/index.html`, extracted from the user-supplied `Chess-Offline.apk`.
-- Changed the live evaluation bar to call the bundled Stockfish UCI worker (`sfEval`) rather than the in-house `FE.go` search.
-- The live bar uses depth 10 to reduce wait time; automatic full-game analysis now requests depth 16.
-- Removed the three-option analysis-depth selector and the `ANT` setting. The analysis screen now presents one automatic mode.
-- Kept the live bar's displayed score in White's point of view.
-- Hardened Stockfish worker startup: startup timeout and worker errors terminate/reset the failed worker so a later attempt can retry.
-- Improved UCI score handling: retain the deepest reported score, parse centipawn and mate scores, bound requested depth, and stop/reset a worker that does not finish after the analysis timeout.
-- Added MultiPV=2 analysis so the move-labeling logic can compare the engine's first and second candidate lines.
-- Exceptional-move labels are only considered when both candidate lines have scores reported at the same depth; this avoids treating a missing/shallower second line as a reliable comparison.
-- Corrected the checkmated side-to-move score mapping.
-- Changed the live bar to leave the evaluation unavailable when Stockfish fails, rather than displaying a misleading zero.
+- Recovered `assets/index.html` from the supplied APK and added it to the repair branch.
+- Changed the live evaluation bar to use the bundled Stockfish UCI worker instead of the in-house search.
+- Live bar remains depth 10; full-game analysis now requests depth 16.
+- Removed the manual three-level analysis-depth selector and its `ANT` setting.
+- Hardened Stockfish startup, timeout, retry/reset, centipawn and mate-score parsing.
+- Added MultiPV=2 analysis; exceptional-move labels are only considered when both candidate lines report at the same depth.
+- Corrected move-loss calculation to compare the played move from the mover's point of view, and corrected the score graph to consistently use White's point of view.
+- Added the Lichess chess-openings ECO catalog files `a.tsv`–`e.tsv` (about 395 KB of text) and its CC0 license under `assets/openings/`.
+- Added offline opening-catalog loading, matching of catalog move sequences to legal moves, and opening-name/ECO tagging for recognized positions.
+- Added a GitHub Actions source check for embedded JavaScript syntax and required offline opening-data files.
 
-## Validation performed
+## Validation status
 
-- The earlier extraction audit confirmed that the supplied APK contains `assets/index.html`, `stockfish-19-lite-single.js`, and `stockfish-19-lite-single.wasm`.
-- The earlier source extraction passed `node --check` before the latest worker lifecycle, MultiPV, and score-parsing edits.
-- The earlier audit verified that the analysis selector's `ANT` references were removed.
-- The latest edits have been committed to this branch, but have **not** yet been run in an Android WebView or validated against a live Stockfish worker. A fresh syntax check and functional regression tests are still required.
+- Earlier audit confirmed the supplied APK includes `assets/index.html`, `stockfish-19-lite-single.js`, and `stockfish-19-lite-single.wasm`.
+- An earlier version of the extracted inline JavaScript passed `node --check`; the latest edits still require a fresh CI run.
+- The GitHub Actions workflow has been added, but no workflow run is visible yet.
+- The latest Stockfish worker/MultiPV changes have not been executed in Android WebView or tested against actual engine output.
+- Opening TSV data and CC0 license were retrieved from the upstream Lichess chess-openings repository and committed. The new browser loader's parsing, offline packaging path, and opening match accuracy still need automated tests. The opening catalog is a curated ECO/name database, not a frequency/statistics explorer and not a substitute for a full master-game opening book with popularity counts.
 
-## Not yet completed — do not treat this as a finished APK
+## Still incomplete — no finished APK yet
 
-- This repository still does not contain the original Android Gradle/Kotlin project or signing configuration.
-- The Stockfish JS/WASM binaries are present in the supplied APK, but have not yet been committed as separate repository files. The relative worker URL therefore still needs to be verified in the final packaging layout.
-- The built-in opening book remains a small hard-coded set of lines; a comprehensive offline book with a verified compatible license and attribution still needs to be added.
-- Move-quality labels still need a validated mover-relative centipawn-loss implementation, explicit handling of forced mates and mate transitions, and a curated regression test suite. MultiPV comparison improves the evidence available to labels but does not certify their accuracy.
-- Request cancellation, stale analysis handling, and concurrent UI updates need further testing.
-- The Android APK has not been rebuilt, installed, or tested on Android 9 / ARM64.
+- The repository does not contain the original Android Gradle/Kotlin project or signing configuration.
+- Stockfish JS/WASM binaries are present in the supplied APK but have not yet been committed as separate repository assets. The relative worker URL and WebView worker support must be verified in the final packaging.
+- Move-label thresholds, forced-mate transitions, promotion/castling/en-passant edge cases, and the MultiPV classification logic need a curated regression suite and runtime validation. The new logic improves the evidence used for labels but does not certify accuracy.
+- Cancellation, stale responses, concurrent UI updates, memory use, and long-game analysis need testing.
+- No replacement APK has been built, installed, or tested on Android 9 / ARM64.
 
-This is an incremental source-level repair, not a claim that every requested feature is complete or that a replacement APK is ready. Absolute 100% chess-analysis accuracy cannot be guaranteed; the goal is measurable correctness through engine-backed tests and regression coverage.
+This is a substantial source-level improvement, not a claim that the app is complete or that any component is 100% accurate. Accuracy must be measured against reference positions and actual device tests; absolute 100% chess-analysis accuracy cannot be promised.
