@@ -231,7 +231,10 @@ d2d4 g8f6 c2c4 c7c5 d4d5 b7b5 c4b5 a7a6
 d2d4 g8f6 c2c4 e7e6 g1f3 b7b6 g2g3 c8a6 b2b3 f8b4 c1d2 b4e7
 d2d4 f7f5 g2g3 g8f6 f1g2 e7e6 g1f3 f8e7 e1g1 e8g8 c2c4 d7d6
 g1f3 g8f6 c2c4 g7g6 b1c3 f8g7 e2e4 d7d6 d2d4 e8g8`.split('\n').map(l=>l.split(' ')));
-let BM=null;function bookMap(){BM=new Map();for(const l of BOOK){let s=init();for(const u of l){const m=um(s,u);if(!m)break;const h=FE.hashOf(s);if(!BM.has(h))BM.set(h,[]);BM.get(h).push(u);s=apply(s,m)}}}
+let BM=null,OBNames=new Map(),OBReady=null;
+function bookMap(){BM=new Map();for(const l of BOOK){let s=init();for(const u of l){const m=um(s,u);if(!m)break;const h=FE.hashOf(s);if(!BM.has(h))BM.set(h,[]);BM.get(h).push(u);s=apply(s,m)}}}
+const cleanSAN=x=>String(x||'').replace(/[+#?!]+$/g,'').replace(/0/g,'O').replace(/e\.p\.?$/i,'').trim();
+async function loadOpeningDb(){if(OBReady)return OBReady;OBReady=(async()=>{if(!BM)bookMap();const files=['a.tsv','b.tsv','c.tsv','d.tsv','e.tsv'];let loaded=0;for(const file of files){try{const res=await fetch('openings/'+file);if(!res.ok)continue;const rows=(await res.text()).split(/\\r?\\n/);for(let ri=1;ri<rows.length;ri++){const row=rows[ri];if(!row)continue;const cols=row.split('\\t');if(cols.length<3)continue;const eco=cols[0],name=cols[1],pgn=cols.slice(2).join('\\t');let pos=init(),tokens=pgn.replace(/\\{[^}]*\\}/g,' ').replace(/\\([^)]*\\)/g,' ').replace(/\\$\\d+/g,' ').split(/\\s+/).filter(Boolean);for(const token of tokens){if(/^\\d+\\.(\\.\\.)?$/.test(token)||/^\\.{3}$/.test(token)||/^(1-0|0-1|1\\/2-1\\/2|\\*)$/.test(token))continue;const target=cleanSAN(token);const moves=legal(pos);let m=moves.find(q=>cleanSAN(san(pos,q))===target);if(!m){if(/^[a-h][1-8][a-h][1-8][qrbn]?$/i.test(token))m=um(pos,token.toLowerCase());}if(!m)break;const from=FE.hashOf(pos),uci=sq(m.f)+sq(m.t)+(m.pr||'');if(!BM.has(from))BM.set(from,[]);if(!BM.get(from).includes(uci))BM.get(from).push(uci);pos=apply(pos,m)}if(tokens.length&&pos){const h=FE.hashOf(pos);const prior=OBNames.get(h);if(!prior||name.length>prior.name.length)OBNames.set(h,{eco,name})}}loaded++}catch(e){}}return loaded})();return OBReady}
 function bookMove(g){if(!BM)bookMap();let c=BM.get(FE.hashOf(g.s));if(!c)return null;if(!g.moves.length)c=pref(g,c.map(u=>[u]),0).map(l=>l[0]);return um(g.s,c[Math.random()*c.length|0])}
 let AK=null,AID=0;
 function deep(s,cfg){return new Promise(ok=>{const sync=()=>{AK=null;setTimeout(()=>ok(FE.go(s,cfg)),20)};try{if(!AK){const src='const N='+JSON.stringify(N)+',K='+JSON.stringify(K)+',ch=(a,c)=>a>=0&&a<8&&c>=0&&c<8;const FE=('+mkFE+')();onmessage=e=>postMessage(FE.go(e.data.s,e.data.c))';AK=new Worker(URL.createObjectURL(new Blob([src])))}AK.onmessage=e=>ok(e.data);AK.onerror=sync;AK.postMessage({s,c:cfg})}catch(e){sync()}})}
@@ -393,7 +396,7 @@ const v=x.score+ft.reduce((a,y,i)=>a+y*c.sty[i],0)+Math.random()*6;if(v>bv){bv=v
 async function bot(){if(!G||G.over||G.s.t==COL||G.bq)return;const g=G,c=CFG[g.bot],t0=Date.now(),long=!g.tm||g.tm>=10,left=g.tm?g.clk[g.s.t]:1e9;g.bq=1;
 let T=long?4000+Math.random()*3000:2000+Math.random()*2000;const X={CAPA:[2000,4500],FIS:[2000,4500],GM:[2500,5000,9000],SIN:[2500,6000,11000],ANA:[2000,5000,10000],KAS:[2500,6000,11000],FIR:[2500,6000,11000],MAG:[3000,7000,13000]}[g.bot];if(X)T=X[long?1:0];T=Math.min(T,left<20?250:left<60?900:Math.max(1000,left*25));
 msg('ربات در حال فکر کردن…');await new Promise(r=>setTimeout(r,60));let m=null;
-if(!c.nobook)m=bookMove(g);
+if(!c.nobook){await loadOpeningDb();m=bookMove(g)}
 if(!m){if(X||['CM','FM','IM'].includes(g.bot)){const res=await think(g.s,{...c,ms:T,hist:g.hs,...(long&&X&&X[2]?{min:10,max:Math.min(X[2],left*40)}:{})});if(g!==G||g.over)return;if(res)m=res.all&&c.sty?styled(g.s,res.all,c):cvm(g.s,res.m)}else m=pickMove(g,c)}
 await new Promise(r=>setTimeout(r,Math.max(0,T-(Date.now()-t0))));g.bq=0;if(g!==G||g.over)return;msg('');if(m)play(m)}
 function pickMove(g,c){const b=g.bot,s=g.s;
@@ -427,14 +430,14 @@ function pgnFile(f){if(!f)return;const r=new FileReader();r.onload=()=>{$('pg').
 function selA(i){sel=null;tg=[];vi=i+1;view=A.st[vi];ui();setBar(i<0?0:A.out[i].w);const d=$('ad');if(d){if(i<0)d.textContent='شروع بازی';else{const x=A.out[i];d.innerHTML='<span>'+x.x+' — <b>'+x.k[2]+'</b> · ارزیابی '+fe(x.w)+(x.b||!x.bs?'':'<br>بهترین حرکت: <b>'+x.bs+'</b> ('+fe(x.bw)+')')+'</span>'}}}
 function sac(s,m){const y=s.b[m.f][1];if(y=='p'||y=='k')return 0;const c=s.b[m.t]?V[s.b[m.t][1]]:0;return att(apply(s,m).b,m.t,s.t=='w'?'b':'w')&&V[y]-c>=300}
 function aHome(){$('t2').innerHTML='<p><b>Stockfish 19 (in-built)</b> · موتور تحلیل داخلی</p><p id="es">حالت تحلیل خودکار فعال است.</p><p>برای آنالیز، از تب «تاریخچه» روی یک بازی بزن'+(G&&G.moves.length?' یا بازی فعلی را آنالیز کن:</p><button class="p" onclick="analyze({moves:G.moves})">آنالیز بازی فعلی</button>':'.</p>');stat()}
-async function analyze(g){tab(2);view=null;const e=$('t2'),n=g.moves.length;let s=init();const st=[s];for(const[f,t,pr]of g.moves){s=apply(s,legal(s).find(x=>x.f==f&&x.t==t&&(x.pr||'')==pr));st.push(s)}
+async function analyze(g){tab(2);view=null;await loadOpeningDb();const e=$('t2'),n=g.moves.length;let s=init();const st=[s];for(const[f,t,pr]of g.moves){s=apply(s,legal(s).find(x=>x.f==f&&x.t==t&&(x.pr||'')==pr));st.push(s)}
 A={st,out:[],done:false};const E=[],id=++AID,H=st.map(x=>FE.hashOf(x));if(AK){AK.terminate();AK=null}if(!BM)bookMap();
 for(let i=n;i>=0;i--){e.innerHTML='<p><b>Stockfish 19 (in-built)</b><br>در حال تحلیل '+(n-i)+' از '+n+' ...</p>';E[i]=await evalPos(st[i],st.slice(0,i+1));if(id!==AID)return;await new Promise(r=>setTimeout(r,0))}
 for(let i=0;i<n;i++){const[f,t,pr]=g.moves[i],s0=st[i],m=legal(s0).find(x=>x.f==f&&x.t==t&&(x.pr||'')==pr),b=sq(f)+sq(t)+pr==E[i].best,wb=WP(E[i].cp),wp=WP(-E[i+1].cp),ls=Math.max(0,wb-wp),bm=E[i].best&&um(s0,E[i].best);let k;
 if(b||ls<=1){k=['★','#96bc4b','بهترین حرکت'];const gp=E[i].sec!=null&&E[i].secDepth===E[i].depth?wb-WP(E[i].sec):0;if(gp>=15&&wb>20&&wb<96)k=['!','#5c8bb0','عالی'];if(sac(s0,m)&&wp>=45&&wp<97)k=['!!','#1baca6','درخشان']}
 else if(ls<=3)k=['✓','#96bc4b','خیلی خوب'];else if(ls<=6)k=['✓','#a0a58a','خوب'];else if(ls<=10)k=['?!','#e6b422','نادقیق'];else if(ls<=20)k=['?','#e58f2a','اشتباه'];else k=['??','#ca3431','اشتباه فاحش'];
-if((BM.get(H[i])||[]).includes(sq(f)+sq(t)+pr))k=['📖','#a88865','کتاب'];
-A.out.push({x:san(s0,m),k,w:i%2==0?-E[i+1].cp:E[i+1].cp,ac:Math.max(0,Math.min(100,103.1668*Math.exp(-0.04354*ls)-3.1669)),b,bs:bm?san(s0,bm):'',bw:i%2==0?E[i].cp:-E[i].cp});
+const opening=OBNames.get(H[i+1]);if((BM.get(H[i])||[]).includes(sq(f)+sq(t)+pr)||opening)k=['📖','#a88865',opening?(opening.eco+' · '+opening.name):'حرکت کتابی'];
+A.out.push({x:san(s0,m),k,opening:opening?opening.name:'',eco:opening?opening.eco:'',w:i%2==0?-E[i+1].cp:E[i+1].cp,ac:Math.max(0,Math.min(100,103.1668*Math.exp(-0.04354*ls)-3.1669)),b,bs:bm?san(s0,bm):'',bw:i%2==0?E[i].cp:-E[i].cp});
 st[i+1].last=m;st[i+1].bm=bm;st[i+1].sy=k}
 A.done=true;showA()}
 function showA(){const e=$('t2'),o=A.out,ac=[0,1].map(c=>{const l=o.filter((x,i)=>i%2==c);return l.length?Math.round(l.reduce((a,x)=>a+x.ac,0)/l.length):0});
