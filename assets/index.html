@@ -433,11 +433,11 @@ function aHome(){$('t2').innerHTML='<p><b>Stockfish 19 (in-built)</b> · موت�
 async function analyze(g){tab(2);view=null;await loadOpeningDb();const e=$('t2'),n=g.moves.length;let s=init();const st=[s];for(const[f,t,pr]of g.moves){s=apply(s,legal(s).find(x=>x.f==f&&x.t==t&&(x.pr||'')==pr));st.push(s)}
 A={st,out:[],done:false};const E=[],id=++AID,H=st.map(x=>FE.hashOf(x));if(AK){AK.terminate();AK=null}if(!BM)bookMap();
 for(let i=n;i>=0;i--){e.innerHTML='<p><b>Stockfish 19 (in-built)</b><br>در حال تحلیل '+(n-i)+' از '+n+' ...</p>';E[i]=await evalPos(st[i],st.slice(0,i+1));if(id!==AID)return;await new Promise(r=>setTimeout(r,0))}
-for(let i=0;i<n;i++){const[f,t,pr]=g.moves[i],s0=st[i],m=legal(s0).find(x=>x.f==f&&x.t==t&&(x.pr||'')==pr),b=sq(f)+sq(t)+pr==E[i].best,wb=WP(E[i].cp),wp=WP(-E[i+1].cp),ls=Math.max(0,wb-wp),bm=E[i].best&&um(s0,E[i].best);let k;
-if(b||ls<=1){k=['★','#96bc4b','بهترین حرکت'];const gp=E[i].sec!=null&&E[i].secDepth===E[i].depth?wb-WP(E[i].sec):0;if(gp>=15&&wb>20&&wb<96)k=['!','#5c8bb0','عالی'];if(sac(s0,m)&&wp>=45&&wp<97)k=['!!','#1baca6','درخشان']}
+for(let i=0;i<n;i++){const[f,t,pr]=g.moves[i],s0=st[i],s1=st[i+1],m=legal(s0).find(x=>x.f==f&&x.t==t&&(x.pr||'')==pr),b=sq(f)+sq(t)+pr==E[i].best,moverCp=E[i].cp,afterMoverCp=-E[i+1].cp,ls=Math.max(0,WP(moverCp)-WP(afterMoverCp)),whiteBefore=s0.t=='w'?E[i].cp:-E[i].cp,whiteAfter=s1.t=='w'?E[i+1].cp:-E[i+1].cp,bm=E[i].best&&um(s0,E[i].best);let k;
+if(b||ls<=1){k=['★','#96bc4b','بهترین حرکت'];const gp=E[i].sec!=null&&E[i].secDepth===E[i].depth?WP(E[i].cp)-WP(E[i].sec):0;if(gp>=15&&wb>20&&wb<96)k=['!','#5c8bb0','عالی'];if(sac(s0,m)&&wp>=45&&wp<97)k=['!!','#1baca6','درخشان']}
 else if(ls<=3)k=['✓','#96bc4b','خیلی خوب'];else if(ls<=6)k=['✓','#a0a58a','خوب'];else if(ls<=10)k=['?!','#e6b422','نادقیق'];else if(ls<=20)k=['?','#e58f2a','اشتباه'];else k=['??','#ca3431','اشتباه فاحش'];
 const opening=OBNames.get(H[i+1]);if((BM.get(H[i])||[]).includes(sq(f)+sq(t)+pr)||opening)k=['📖','#a88865',opening?(opening.eco+' · '+opening.name):'حرکت کتابی'];
-A.out.push({x:san(s0,m),k,opening:opening?opening.name:'',eco:opening?opening.eco:'',w:i%2==0?-E[i+1].cp:E[i+1].cp,ac:Math.max(0,Math.min(100,103.1668*Math.exp(-0.04354*ls)-3.1669)),b,bs:bm?san(s0,bm):'',bw:i%2==0?E[i].cp:-E[i].cp});
+A.out.push({x:san(s0,m),k,opening:opening?opening.name:'',eco:opening?opening.eco:'',w:whiteAfter,ac:Math.max(0,Math.min(100,103.1668*Math.exp(-0.04354*ls)-3.1669)),b,bs:bm?san(s0,bm):'',bw:whiteBefore});
 st[i+1].last=m;st[i+1].bm=bm;st[i+1].sy=k}
 A.done=true;showA()}
 function showA(){const e=$('t2'),o=A.out,ac=[0,1].map(c=>{const l=o.filter((x,i)=>i%2==c);return l.length?Math.round(l.reduce((a,x)=>a+x.ac,0)/l.length):0});
