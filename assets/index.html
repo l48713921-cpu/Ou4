@@ -379,7 +379,7 @@ if(G.moves.length<24){const h=FE.hashOf(s),u=sq(m.f)+sq(m.t)+(m.pr||'');if(U.rep
 function play(m){const s=G.s,mover=s.t,cap=s.b[m.t]||(s.b[m.f][1]=='p'&&m.t==s.ep);if(mover==COL)learn(s,m);
 G.sans.push(san(s,m));G.moves.push([m.f,m.t,m.pr||'']);G.last=m;const n=apply(s,m);n.last=m;G.s=n;G.sts.push(n);G.keys.push(key(n));G.hs.push(FE.hashOf(n));
 if(G.tm){G.clk[mover]-=(Date.now()-lt)/1000;if(G.clk[mover]<=0){tick();return}G.clk[mover]+=G.inc}lt=Date.now();snd(inCheck(n)?'k':cap?'c':'m');if(!view)vi=-1;endChk();ui();evalBar();if(!G.over&&G.s.t!=COL)setTimeout(bot,350)}
-async function evalBar(){const g=G;if(!g)return;const i=g.sts.length-1,s=g.sts[i];let cp=0;try{const e=await sfEval(s,i,10);cp=s.t=='w'?e.cp:-e.cp}catch(x){}
+async function evalBar(){const g=G;if(!g)return;const i=g.sts.length-1,s=g.sts[i];let cp;try{const e=await sfEval(s,i,10);cp=s.t=='w'?e.cp:-e.cp}catch(x){if(g===G)g.ev[i]=null;return}
 if(g!==G)return;g.ev[i]=cp;
 if(i>0&&(i-1)%2==(COL=='w'?0:1)&&g.ev[i-1]!=null){const mw=COL=='w';U.st.loss+=Math.max(0,WP(mw?g.ev[i-1]:-g.ev[i-1])-WP(mw?cp:-cp));U.st.n++}}
 let W=null;
