@@ -1,0 +1,1 @@
+The supplied APK was inspected, but its compiled HTML (62 KB) and Stockfish 19 Lite JS/WASM assets have not yet been added to this repository. Do not treat this scaffold as a runnable chess app until those exact assets are restored and verified.
