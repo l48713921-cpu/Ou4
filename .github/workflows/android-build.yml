@@ -22,7 +22,11 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
-      - name: Verify complete offline chess assets
+      - name: Bundle offline ECO opening data
+        run: |
+          mkdir -p app/src/main/assets/openings
+          cp data/openings/*.tsv app/src/main/assets/openings/
+      - name: Verify required offline chess assets
         run: |
           test -s app/src/main/assets/index.html
           test -s app/src/main/assets/stockfish-19-lite-single.js
